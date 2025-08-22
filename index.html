@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Minimal Chat</title>
+    <style>
+    body {
+        background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+        font-family: 'Segoe UI', Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+    }
+    .chat-container {
+        width: 500px;
+        margin: 10px auto;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 6px 32px rgba(44, 62, 80, 0.13);
+        padding: 28px 22px 18px 22px;
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 100px);
+    }
+    .chat-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 22px;
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 10px;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.03);
+    }
+    .chat-header svg {
+        margin-right: 10px;
+    }
+    .chat-header h2 {
+        font-size: 1.3rem;
+        margin: 0;
+        color: #2D9CDB;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+    #messages {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        overflow-y: auto;
+        padding: 16px 8px 16px 8px;
+        background: #fafdff;
+        margin-bottom: 18px;
+        font-size: 1.08rem;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .input-row {
+        flex-shrink: 0;
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    #groupId, #nameInput {
+        width: 100px;
+        padding: 8px 10px;
+        border: 1px solid #bdbdbd;
+        border-radius: 8px;
+        font-size: 1rem;
+        background: #fafdff;
+        transition: border 0.2s;
+    }
+    #groupId:focus, #nameInput:focus, #input:focus {
+        border: 1.5px solid #2D9CDB;
+        outline: none;
+        background: #f4faff;
+    }
+    #input {
+        flex: 1;
+        padding: 10px 12px;
+        border: 1px solid #bdbdbd;
+        border-radius: 8px;
+        font-size: 1.08rem;
+        background: #fafdff;
+        transition: border 0.2s;
+    }
+    #sendBtn {
+        background: linear-gradient(135deg, #2D9CDB 60%, #56ccf2 100%);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 0 22px;
+        font-size: 1.08rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: background 0.2s, box-shadow 0.2s;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.07);
+        font-weight: 600;
+        height: 44px;
+    }
+    #sendBtn:hover {
+        background: linear-gradient(135deg, #217dbb 60%, #2D9CDB 100%);
+        box-shadow: 0 4px 16px rgba(44, 62, 80, 0.13);
+    }
+    #sendBtn svg {
+        margin-left: 6px;
+    }
+    .message {
+        margin-bottom: 0;
+        padding: 10px 16px;
+        background: #eaf6fb;
+        border-radius: 16px;
+        word-break: break-word;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.06);
+        font-size: 1.05rem;
+        min-width: 60px;
+        max-width: 80%;
+        position: relative;
+        transition: background 0.2s;
+    }
+    /* Sent message bubble */
+    .message[style*="background:#2D9CDB"] {
+        background: linear-gradient(135deg, #2D9CDB 60%, #56ccf2 100%);
+        color: #fff;
+        box-shadow: 0 2px 12px rgba(44, 62, 80, 0.10);
+    }
+    /* Responsive */
+    @media (max-width: 500px) {
+        .chat-container {
+            max-width: 98vw;
+            padding: 8px 2vw 8px 2vw;
+        }
+        #groupId, #nameInput {
+            width: 80px;
+            font-size: 0.98rem;
+        }
+        #input {
+            font-size: 0.98rem;
+        }
+        #sendBtn {
+            font-size: 0.98rem;
+            padding: 0 10px;
+            height: 38px;
+        }
+    }
+</style>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <!-- Custom SVG Chat Icon -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="4" width="20" height="14" rx="4" fill="#EAF6FB" stroke="#2D9CDB" stroke-width="2"/>
+                <path d="M8 20L12 18L16 20" stroke="#2D9CDB" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <h2>Minimal Chat</h2>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+                <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+                    <input type="checkbox" id="javalinCheck" checked style="accent-color:#2D9CDB;width:18px;height:18px;vertical-align:middle;">
+                    <span style="color:#2D9CDB;font-weight:600;">Javalin</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+                    <input type="checkbox" id="springCheck" style="accent-color:#8e44ad;width:18px;height:18px;vertical-align:middle;">
+                    <span style="color:#8e44ad;font-weight:600;">Spring</span>
+                </label>
+            </div>
+        </div>
+        <div class="input-row" style="margin-bottom:16px;">
+            <input id="nameInput" placeholder="Your Name">
+            <input id="groupId" placeholder="Group ID">
+            <button id="connectBtn" style="background:#27ae60;color:#fff;border:none;border-radius:6px;padding:0 16px;font-size:1rem;cursor:pointer;display:flex;align-items:center;">
+                <!-- Custom SVG Link Icon -->
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M6 9a3 3 0 0 1 3-3h3a3 3 0 1 1 0 6h-3a3 3 0 0 1-3-3z" stroke="#fff" stroke-width="2" fill="#27ae60"/>
+                    <path d="M12 9a3 3 0 0 0-3-3H6a3 3 0 1 0 0 6h3a3 3 0 0 0 3-3z" stroke="#fff" stroke-width="2" fill="#27ae60"/>
+                </svg>
+                Connect
+            </button>
+        </div>
+        <div id="messages"></div>
+        <div class="input-row">
+            <input id="input" placeholder="Type a message..." disabled>
+            <button id="sendBtn" title="Send" disabled>
+                <!-- Custom SVG Send Icon -->
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <polygon points="2,16 16,9 2,2 5,9" fill="#fff"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    <script>
+let ws = null;
+let stompClient = null;
+let groupId = null;
+let name = null;
+let serverType = 'javalin'; // or 'spring'
+const messages = document.getElementById('messages');
+const input = document.getElementById('input');
+const groupIdInput = document.getElementById('groupId');
+const nameInput = document.getElementById('nameInput');
+const sendBtn = document.getElementById('sendBtn');
+const connectBtn = document.getElementById('connectBtn');
+const switchJavalin = document.getElementById('switchJavalin');
+const switchSpring = document.getElementById('switchSpring');
+const activeServer = document.getElementById('activeServer');
+const javalinCheck = document.getElementById('javalinCheck');
+const springCheck = document.getElementById('springCheck');
+
+function setChatEnabled(enabled) {
+    input.disabled = !enabled;
+    sendBtn.disabled = !enabled;
+    if (enabled) input.focus();
+}
+
+function disconnectAll() {
+    if (ws) {
+        ws.close();
+        ws = null;
+    }
+    if (stompClient && stompClient.connected) {
+        stompClient.disconnect(() => {}, {});
+        stompClient = null;
+    }
+    setChatEnabled(false);
+}
+
+function updateActiveServer() {
+    if (serverType === 'javalin') {
+        activeServer.textContent = "Javalin Server";
+        activeServer.style.background = "#2D9CDB";
+    } else {
+        activeServer.textContent = "Spring SockJS Server";
+        activeServer.style.background = "#8e44ad";
+    }
+}
+
+// Update checkboxes and serverType
+function updateActiveServerCheckbox() {
+    if (serverType === 'javalin') {
+        javalinCheck.checked = true;
+        springCheck.checked = false;
+    } else {
+        javalinCheck.checked = false;
+        springCheck.checked = true;
+    }
+}
+
+connectBtn.addEventListener('click', () => {
+    groupId = groupIdInput.value.trim();
+    name = nameInput.value.trim();
+
+    if (!groupId || !name) {
+        alert("Please enter both Group ID and Name");
+        return;
+    }
+
+    disconnectAll();
+
+    if (serverType === 'javalin') {
+        const wsUrl = `ws://localhost:7070/chat/${encodeURIComponent(groupId)}/${encodeURIComponent(name)}`;
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+            setChatEnabled(true);
+            messages.innerHTML += `<div class="message" style="color:#27ae60;">Connected as <strong>${name}</strong> to group <strong>${groupId}</strong> (Javalin)</div>`;
+        };
+        ws.onclose = () => {
+            setChatEnabled(false);
+            ws = null;
+            messages.innerHTML += `<div class="message" style="color:#e74c3c;">Disconnected.</div>`;
+        };
+        ws.onerror = () => {
+            setChatEnabled(false);
+            messages.innerHTML += `<div class="message" style="color:#e74c3c;">Connection error.</div>`;
+        };
+        ws.onmessage = (e) => {
+            try {
+                // If the message starts with "name: { ... }", extract the JSON part
+                let jsonStr = e.data;
+                const colonIdx = jsonStr.indexOf(':');
+                if (colonIdx !== -1 && jsonStr[colonIdx + 1] === ' ') {
+                    jsonStr = jsonStr.substring(colonIdx + 2);
+                }
+                const data = JSON.parse(jsonStr);
+                const group = data.groupId ? `<strong>[${data.groupId}]</strong> ` : '';
+                addMessageToChat(data.name, group, '', data.message, data.time || Date.now());
+            } catch {
+                messages.innerHTML += `<div class="message">${e.data}</div>`;
+            }
+            messages.scrollTop = messages.scrollHeight;
+        };
+    } else if (serverType === 'spring') {
+        const socket = new SockJS('http://localhost:8080/ws');
+        stompClient = Stomp.over(socket);
+
+        stompClient.connect({}, function () {
+            setChatEnabled(true);
+            messages.innerHTML += `<div class="message" style="color:#27ae60;">Connected as <strong>${name}</strong> to group <strong>${groupId}</strong> (Spring SockJS)</div>`;
+            // Subscribe to group topic
+            stompClient.subscribe("/topic/" + groupId, function (msg) {
+                try {
+                    const data = JSON.parse(msg.body);
+                    const group = data.groupId ? `<strong>[${data.groupId}]</strong> ` : '';
+                    addMessageToChat(data.sender, group, '', data.content, data.time || Date.now());
+                } catch {
+                    messages.innerHTML += `<div class="message">${msg.body}</div>`;
+                }
+                messages.scrollTop = messages.scrollHeight;
+            });
+        }, function () {
+            setChatEnabled(false);
+            stompClient = null;
+            messages.innerHTML += `<div class="message" style="color:#e74c3c;">Connection error.</div>`;
+        });
+    }
+});
+
+function sendMessage() {
+    const content = input.value.trim();
+    if (!content) return;
+
+    if (serverType === 'spring') {
+        if (stompClient && stompClient.connected) {
+            stompClient.send(
+                `/app/chat/${groupId}`,
+                {},
+                JSON.stringify({
+                    sender: name,
+                    content: content
+                })
+            );
+            input.value = '';
+        }
+    } else if (serverType === 'javalin') {
+        if (ws && ws.readyState === 1) {
+            ws.send(JSON.stringify({
+                name: name,
+                groupId: groupId,
+                message: content,
+                time: Date.now()
+            }));
+            input.value = '';
+        }
+    }
+}
+
+input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+});
+sendBtn.addEventListener('click', sendMessage);
+
+groupIdInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') nameInput.value.trim() ? connectBtn.click() : nameInput.focus();
+});
+nameInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') groupIdInput.focus();
+});
+
+setChatEnabled(false);
+
+// Set default server display on load
+updateActiveServerCheckbox();
+
+function addMessageToChat(senderName, group, sender, content, time) {
+    // Align right if sender is current user, else left
+    const isMine = senderName === name;
+    const alignStyle = isMine ? "justify-content: flex-end;" : "justify-content: flex-start;";
+    const bubbleStyle = isMine
+        ? "background:#2D9CDB;color:#fff;align-self:flex-end;"
+        : "background:#eaf6fb;color:#222;align-self:flex-start;";
+    // Show sender name only for other users
+    const nameLabel = !isMine && senderName ? `<span style="color:#888;font-size:0.95em;">${senderName}</span><br>` : "";
+    // Format time (smaller)
+    let timeLabel = "";
+    if (time) {
+        const date = new Date(time);
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        timeLabel = `<span style="font-size:0.72em;color:#aaa;">${hh}:${mm}</span>`;
+    }
+    messages.innerHTML += `
+        <div style="display:flex;flex-direction:column;align-items:${isMine ? 'flex-end' : 'flex-start'};">
+            <div style="display:flex;${alignStyle}">
+                <div class="message" style="${bubbleStyle} min-width:60px;max-width:80%;position:relative;">
+                    ${nameLabel}${content}
+                </div>
+            </div>
+            <div style="margin:2px 8px 0 8px;text-align:${isMine ? 'right' : 'left'};">
+                ${timeLabel}
+            </div>
+        </div>
+    `;
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// Server type switch logic
+javalinCheck.addEventListener('change', () => {
+    if (javalinCheck.checked) {
+        serverType = 'javalin';
+        javalinCheck.checked = true;
+        springCheck.checked = false;
+        messages.innerHTML += `<div class="message" style="color:#2D9CDB;">Switched to Javalin server</div>`;
+        disconnectAll();
+    } else {
+        // Prevent unchecking both
+        javalinCheck.checked = true;
+    }
+});
+springCheck.addEventListener('change', () => {
+    if (springCheck.checked) {
+        serverType = 'spring';
+        springCheck.checked = true;
+        javalinCheck.checked = false;
+        messages.innerHTML += `<div class="message" style="color:#8e44ad;">Switched to Spring SockJS server</div>`;
+        disconnectAll();
+    } else {
+        // Prevent unchecking both
+        springCheck.checked = true;
+    }
+});
+</script>
+</body>
+</html>
